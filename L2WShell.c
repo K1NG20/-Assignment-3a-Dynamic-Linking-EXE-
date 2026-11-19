@@ -6,8 +6,8 @@
 #define MAX_LINE 1024
 #define MAX_ARGS 16
 
-typedef int (__stdcall *ParseCommandFn)(char *, char *[], int);
-typedef int (__stdcall *ExecuteCommandFn)(const char *, const char *const [], int);
+typedef int (__cdecl *ParseCommandFn)(char *, char *[], int);
+typedef int (__cdecl *ExecuteCommandFn)(const char *, const char *const [], int);
 
 typedef struct {
     const char *linux_name;
@@ -105,12 +105,12 @@ int main(void)
     char *args[MAX_ARGS];
     int argc;
 
-    dll = LoadLibraryA("L2WShellx.dll");
+    dll = LoadLibraryA("C:\\Users\\Student\\source\\repos\\CSEC201\\L2WShellAssignment\\Debug\\LegitimateDLL.dll");
     if (!dll) {
-        fprintf(stderr, "Unable to load L2WShell.dll: %lu\n", GetLastError());
+        fprintf(stderr, "Unable to load LegitimateDLL.dll: %lu\n", GetLastError());
         return 1;
     }
-    parse = (ParseCommandFn)GetProcAddress(dll, "ParseCmd");
+    parse = (ParseCommandFn)GetProcAddress(dll, "ParseCommand");
     execute = (ExecuteCommandFn)GetProcAddress(dll, "ExecCmd");
     if (!parse || !execute) {
         fprintf(stderr, "Missing required DLL export.\n");
@@ -136,6 +136,6 @@ int main(void)
             break;
     }
     FreeLibrary(dll);
-    FreeLibrary(dll);
+    //FreeLibrary(dll);
     return 0;
 }
