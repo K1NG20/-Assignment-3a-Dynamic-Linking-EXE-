@@ -2,6 +2,9 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include <wintrust.h>
+#include <softpub.h>
+#pragma comment(lib, "wintrust.lib")
 
 #define MAX_LINE 1024
 #define MAX_ARGS 16
@@ -96,6 +99,32 @@ static int dispatch(char *args[], int argc, ExecuteCommandFn execute)
     return execute(cmd->windows_name, (const char *const *)(args + 1), argc - 1);
 }
 
+static int VerifyDLL(const wchar_t* path)
+{
+    WINTRUST_FILE_INFO file = { 0 };
+    WINTRUST_DATA data = { 0 };
+    GUID action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    LONG result;
+
+    file.cbStruct = sizeof(file);
+    file.pcwszFilePath = path;
+
+    data.cbStruct = sizeof(data);
+    data.dwUIChoice = WTD_UI_NONE;
+    data.fdwRevocationChecks = WTD_REVOKE_NONE;
+    data.dwUnionChoice = WTD_CHOICE_FILE;
+    data.pFile = &file;
+    data.dwStateAction = WTD_STATEACTION_VERIFY;
+
+    result = WinVerifyTrust(NULL, &action, &data);
+    
+    data.dwStateAction = WTD_STATEACTION_CLOSE;
+    WinVerifyTrust(NULL, &action, &data);
+
+    return result == ERROR_SUCCESS;
+
+}
+
 int main(void)
 {
     HMODULE dll;
@@ -105,7 +134,26 @@ int main(void)
     char *args[MAX_ARGS];
     int argc;
 
-    dll = LoadLibraryA("C:\\Users\\Student\\source\\repos\\CSEC201\\L2WShellAssignment\\Debug\\LegitimateDLL.dll");
+    const wchar_t* dllPath =
+        L"C:\\Users\\Student\\source\\repos\\CSEC201\\L2WShellAssignment\\Debug\\MaliciousDLL.dll";
+        
+
+    
+    if (!VerifyDLL(dllPath)) {
+        puts("SECURITY ERROR: DLL signature invalid");
+        return -1;
+    }
+    
+    dll = LoadLibraryExW(
+        dllPath,
+        NULL,
+        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
+        LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
+    );
+
+    //dll = LoadLibraryA("C:\\Users\\Student\\source\\repos\\CSEC201\\L2WShellAssignment\\Debug\\LegitimateDLL.dll");
+    //dll = LoadLibraryA("C:\\Users\\Student\\source\\repos\\CSEC201\\L2WShellAssignment\\Debug\\MaliciousDLL.dll");
+
     if (!dll) {
         fprintf(stderr, "Unable to load LegitimateDLL.dll: %lu\n", GetLastError());
         return 1;
